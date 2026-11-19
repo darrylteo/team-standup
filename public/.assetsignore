@@ -1,0 +1,4 @@
+# Files the build makes that never go to Cloudflare (the Vite plugin adds its own entries below these).
+# onnxruntime-web's 25.6 MiB wasm is over the 25 MiB asset limit, and the voice model never loads this copy:
+# the voice worker fetches the same file from cdn.jsdelivr.net in the browser (recorder/voice.worker.ts).
+assets/ort-wasm-*.wasm
