@@ -5,7 +5,7 @@ title Team Standup (local)
 cd /d "%~dp0"
 
 if not exist .dev.vars (
-  echo Missing .dev.vars. Create it as docs/MAINTAINING.md (Run it locally) describes, then run this again.
+  echo Missing .dev.vars. Create it as "Run it locally" in docs/MAINTAINING.md describes, then run this again.
   pause
   exit /b 1
 )
