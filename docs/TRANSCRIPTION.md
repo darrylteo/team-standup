@@ -1,6 +1,6 @@
 # Transcript and minutes
 
-Status: built on 2026-11-09 (v1, unreleased). Setup and costs are in docs/MAINTAINING.md, "Transcripts and minutes".
+Status: released in 1.1.0 on 2026-11-10. Setup and costs are in docs/MAINTAINING.md, "Transcripts and minutes".
 
 The host presses ● Record on Boarding, or says yes when Start meeting offers to record. Their laptop records the room, cuts the audio into pieces of 20 to 30 s at
 quiet moments and sends each piece to Whisper on Workers AI, so the transcript builds up during the meeting. While it
@@ -14,12 +14,12 @@ use with no subscription.
 
 | Step | Where | Code |
 |---|---|---|
-| Enrol | My profile → Your voice. About 30 s of reading aloud, cut into 3 s clips; one embedding per clip. The WAV and the embeddings go to D1 (`voice_samples`). | `components/VoiceSamples.tsx`, `routes/voice.ts` |
-| Record | AudioWorklet at 16 kHz mono, browser audio processing off. Each piece is saved to IndexedDB before anything else, so a crash or closed tab loses nothing. | `recorder/capture.ts`, `recorder/store.ts` |
-| Name voices | ERes2Net (3D-Speaker, 26 MB, onnxruntime-web) in a Web Worker, fed Kaldi-style filterbank features computed in TypeScript. A window takes the person whose 3 closest clips score highest, if that is at least 0.4 and 0.05 ahead of the next person; one-window flips are smoothed out. | `recorder/voice.worker.ts`, `shared/fbank.ts`, `shared/transcript.ts` |
-| Transcribe | The Worker sends the piece to `@cf/openai/whisper-large-v3-turbo` with a prompt of names and milestone titles, cuts the output into sentences from Whisper's word timings, and names each sentence by the windows it overlaps. If no voice is clear, the person presenting at the time is used and marked "guess". | `routes/transcript.ts` |
-| Review | Minutes tab: lines grouped by speaker; a picker on each turn renames it. | `pages/Minutes.tsx` |
-| Minutes | Claude Opus 5.5 with structured output. The prompt holds the roster, public check-in content (private items removed, rule S4), the whiteboard, who is away (dates only), milestones with owners, the actions from the last accepted minutes, and then the transcript. The model first lists transcript fixes (misheard words and wrong speakers, each with its reason), then writes the minutes. Every decision and action carries an uncorrected quote, and code checks the quote is in the transcript (⚠ if not). People edit the Markdown and accept it. | `shared/minutes.ts` |
+| Enrol | My profile → Your voice. About 30 s of reading aloud, cut into 3 s clips; one embedding per clip. The WAV and the embeddings go to D1 (`voice_samples`). | `src/client/components/VoiceSamples.tsx`, `src/worker/routes/voice.ts` |
+| Record | AudioWorklet at 16 kHz mono, browser audio processing off. Each piece is saved to IndexedDB before anything else, so a crash or closed tab loses nothing. | `src/client/recorder/capture.ts`, `src/client/recorder/store.ts` |
+| Name voices | ERes2Net (3D-Speaker, 26 MB, onnxruntime-web) in a Web Worker, fed Kaldi-style filterbank features computed in TypeScript. A window takes the person whose 3 closest clips score highest, if that is at least 0.4 and 0.05 ahead of the next person; one-window flips are smoothed out. | `src/client/recorder/voice.worker.ts`, `src/shared/fbank.ts`, `src/shared/transcript.ts` |
+| Transcribe | The Worker sends the piece to `@cf/openai/whisper-large-v3-turbo` with a prompt of names and milestone titles, cuts the output into sentences from Whisper's word timings, and names each sentence by the windows it overlaps. If no voice is clear, the person presenting at the time is used and marked "guess". | `src/worker/routes/transcript.ts` |
+| Review | Minutes tab: lines grouped by speaker; a picker on each turn renames it. | `src/client/pages/Minutes.tsx` |
+| Minutes | Claude Opus 5.5 with structured output. The prompt holds the roster, public check-in content (private items removed, rule S4), the whiteboard, who is away (dates only), milestones with owners, the actions from the last accepted minutes, and then the transcript. The model first lists transcript fixes (misheard words and wrong speakers, each with its reason), then writes the minutes. Every decision and action carries an uncorrected quote, and code checks the quote is in the transcript (⚠ if not). People edit the Markdown and accept it. | `src/shared/minutes.ts` |
 | Share | Accepted minutes download as Markdown with YAML front matter and go into the JSON backup, which the daily sync puts in OneDrive. | `/meetings/:date/minutes.md` |
 
 Without an API key, the Minutes tab offers Copy for an LLM. It copies the same material and rules the app sends
@@ -124,5 +124,5 @@ carries a sample transcript and minutes from `scripts/demo-data.mjs`.
 | Accuracy on a real Harbour Lab meeting (accents, nine voices, the room's acoustics). The AMI results are one group of four people, and the threshold was tuned on the same data | Record one meeting with everyone enrolled in the room, then count wrong and unknown lines. If many are unknown, lower `VOICE_THRESHOLD`; if colleagues are mixed up, raise it. |
 | Live recording on the Board with the new voice model (only the file path was run end to end) | Record a few minutes on the Board with two screens open and check the lines are named. |
 | Minutes quality and cost per meeting | Add `ANTHROPIC_API_KEY` and draft minutes for a recorded meeting. |
-| The Worker's 10 ms CPU limit on the free plan for the transcribe route | Deploy to the trial site and record a test meeting; failed pieces show as "kept on this laptop". |
+| The Worker's 10 ms CPU limit on the free plan for the transcribe route | Record a test meeting on the live site; failed pieces show as "kept on this laptop". |
 | Recording on a real laptop for 1 to 3 hours (sleep, thermal throttling, memory) | The first real meeting. Keep the laptop plugged in and the Board tab in front. |

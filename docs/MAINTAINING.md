@@ -10,15 +10,27 @@ The app runs as one Cloudflare Worker that serves the pages and the API, with a 
 allows about 100k requests a day and never pauses an idle project, whereas Supabase's free tier pauses after a week
 without activity. Cloudflare Access gives free email sign-in for up to 50 people, so the app stores no passwords.
 
+### Run it locally
+
+```bash
+npm install
+npm run db:reset:local
+npm run dev
+```
+
+Open http://localhost:5173. On Windows, double-clicking `start-local.bat` does all of this and opens the browser; close its window to stop the app. Workers AI (meeting transcripts) runs on Cloudflare even locally, so run `npx wrangler login` once. Create `.dev.vars` first with `DEV_USER=alex.tan@example.edu` and the lines `ACCESS_TEAM_DOMAIN=` and `ACCESS_AUD=` left blank, so localhost skips Cloudflare Access and signs you in as `DEV_USER`. The bar at the bottom of the page switches teammates, so you can try a professor's view. The demo data has a second project, OR Reading Group (Sky Lounge theme, invite code `READ2026`), so the project menu at the top left has something to switch to.
+
+`npm test` runs the unit and Worker integration tests, `npm run e2e` runs the Playwright walkthroughs at desktop and phone sizes, and `npm run typecheck` checks types. `npm run check` runs the typecheck and tests together.
+
 ### First deploy (about 20 minutes, done once)
 
 1. Create a free Cloudflare account with a personal email (not a work address that could be closed) and turn on
    two-factor login. Open Workers & Pages once and pick the account's `workers.dev` subdomain; ours is `<your-subdomain>`. Then
    run `npx wrangler login`.
-2. Run `npx wrangler d1 create pm-trial --location apac`, and copy the printed `database_id` into `wrangler.jsonc`.
-   The first week ran on this trial database, with the demo data loaded by `node scripts/seed.mjs --remote --demo`
-   (refused unless the database's name ends in `-trial`). Launch day moves to a fresh one (see "Starting over on a
-   fresh database").
+2. Run `npx wrangler d1 create pm --location apac` (`pm` is the `database_name` that `wrangler.jsonc` binds), and
+   copy the printed `database_id` into `wrangler.jsonc`. To try the app with demo data first, create `pm-trial`
+   instead: `node scripts/seed.mjs --remote --demo` refuses any database whose name doesn't end in `-trial`. The first
+   weeks ran that way, and launch day moved to `pm` (see "Starting over on a fresh database").
 3. Check the 9 addresses and the first project's title in `scripts/members.json`. Seeding creates that project with
    those people and never emails anyone.
 4. Run `npm run deploy`, then `npm run db:seed:remote`. Wrangler prints the URL: the Worker is called `pm`, so it is
@@ -97,18 +109,16 @@ The voice model (ERes2Net from the 3D-Speaker project, 26 MB) downloads from Hug
 records or enrols; the browser checks its SHA-256 and keeps it. The URL is pinned to one commit, so the file cannot
 change under us. The runtime's WebAssembly files come from jsDelivr, pinned to the installed `onnxruntime-web` version.
 The download sends no Referer: Hugging Face refuses requests from `*.workers.dev` pages (a 404 that the browser reports
-as a CORS error). If Hugging Face ever drops the file, keep a copy (the checksum is in `recorder/voice.worker.ts`) and point `MODEL_URL`
+as a CORS error). If Hugging Face ever drops the file, keep a copy (the checksum is in `src/client/recorder/voice.worker.ts`) and point `MODEL_URL`
 at it. Swapping to a different model means changing `MODEL_URL`, `MODEL_SHA256`, `MODEL_BYTES` and `VOICE_MODEL` (in
-`shared/transcript.ts`), and probably the features in `shared/fbank.ts` and the thresholds, then re-running the AMI
+`src/shared/transcript.ts`), and probably the features in `src/shared/fbank.ts` and the thresholds, then re-running the AMI
 test in docs/TRANSCRIPTION.md. Changing `VOICE_MODEL` makes everyone's old voice samples inactive: My profile tells
 them to record again. `public/_headers` turns on cross-origin isolation so the model can use several CPU threads; if a
 future feature embeds another site's page and it refuses to load, that header is the reason.
 
-Meeting audio never reaches the database. It stays in the recording laptop's browser (IndexedDB database
-`standup-recorder`, about 115 MB an hour) and is deleted automatically once every piece has reached the server and
-either the minutes are accepted or 7 days have passed. Pieces that never reached the server stay until someone sends
-or deletes them on the Minutes tab. Clearing the browser's site data for the app also removes them. Voice samples are in D1 (`voice_samples`) and are left out of backups, since only their owner may
-hear them; people record again after a restore.
+Meeting audio never reaches the database; where it is kept and when it is deleted is in docs/TRANSCRIPTION.md,
+"Where the audio is kept". Voice samples are in D1 (`voice_samples`) and are left out of backups, since only their
+owner may hear them; people record again after a restore.
 
 ## What lives outside the code
 
@@ -251,14 +261,16 @@ Done on 13 Nov 2026 (release 1.1.4, database `pm`). The team, a Thursday 14:00 s
 
 ## Continuous checks
 
-`.github/workflows/check.yml` runs the typecheck and tests on every push once the code is on GitHub. Keep the
+`.github/workflows/check.yml` runs the typecheck and tests on every push to GitHub. Keep the
 repository private, because `scripts/members.json` lists the team's email addresses.
 
 ## Public repo and demo
 
 The public copy lives in a separate repository with its own history, so the team's names and emails never reach it.
-`node scripts/export-public.mjs ../PM-public` writes it: every tracked file, with the fictional team and demo data from
+It is generated from the private repository, never edited by hand: there, on the `public-demo` branch,
+`node scripts/export-public.mjs ../PM-public` writes every tracked file, with the fictional team and demo data from
 `scripts/public/` swapped in and real names, emails and account ids replaced. It stops with an error if any survive.
+The export script and `scripts/public/` stay in the private repository, so the public copy does not have them.
 Commit and push from `../PM-public` afterwards.
 
 The demo at https://team-standup-demo.<your-subdomain>.workers.dev is a static build (`npm run demo:build`) whose API runs inside the

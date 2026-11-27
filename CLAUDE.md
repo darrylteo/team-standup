@@ -1,6 +1,6 @@
 # Team Standup
 
-Multi-project weekly-update and meeting app; project 1 is Harbour Lab (7 researchers, 2 professors). Spec: [docs/SPEC.md](docs/SPEC.md). Transcript and minutes: [docs/TRANSCRIPTION.md](docs/TRANSCRIPTION.md). Releases: [docs/MAINTAINING.md](docs/MAINTAINING.md). Alex's rules: `.claude/skills/house-rules`.
+Multi-project weekly-update and meeting app; project 1 is Harbour Lab (7 researchers, 2 professors). Spec: [docs/SPEC.md](docs/SPEC.md). Transcript and minutes: [docs/TRANSCRIPTION.md](docs/TRANSCRIPTION.md). Releases: [docs/MAINTAINING.md](docs/MAINTAINING.md).
 
 ## Stack
 Cloudflare Worker (Hono, `src/worker`), D1 (`migrations/`), Workers AI, React/Vite (`src/client`). `src/shared` stays pure and unit-tested.

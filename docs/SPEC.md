@@ -99,7 +99,7 @@ order per project) · `members` (people, shared profile) · `updates` (one per m
 Each ticket: goal → success → failure → evals.
 
 - **T1 Scaffold.** Vite+React+TS client, Hono Worker, D1, one `npm run dev`. ✔ dev server serves UI and `/api/health`. ✘ two servers or manual DB setup. Eval: integration test hits `/api/health`.
-- **T2 Auth.** Resolve the caller from the Access JWT (prod) or `DEV_USER` (dev). ✔ unknown email → 403; spoofed header without valid JWT → 401. ✘ any write possible without identity. Eval: unit tests on `auth.ts`.
+- **T2 Auth.** Resolve the caller from the Access JWT (prod) or `DEV_USER` (dev). ✔ unknown email → 403; spoofed header without valid JWT → 401. ✘ any write possible without identity. Eval: unit tests on `src/worker/auth.ts`.
 - **T3 Weekly update.** Create or edit your own card for a meeting date; last week's "next week" items are offered as suggestions. ✔ others' cards are read-only; carry-over works. ✘ editing someone else's card. Eval: integration tests.
 - **T4 Board.** All cards for a week, colour-coded, with missing submissions shown. ✔ 9 avatars, missing ones flagged. Eval: e2e.
 - **T5 Meeting mode.** Avatar stage, open a card, soft timer, close → the card leaves the stage, deep dives afterwards, whiteboard. State is shared via the server so other laptops follow along. ✔ refreshing keeps state. Eval: e2e.

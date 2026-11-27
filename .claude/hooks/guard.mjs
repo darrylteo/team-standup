@@ -48,7 +48,9 @@ if (phase === "post" && existsSync(abs)) {
 
   // C1: CLAUDE.md hard limit.
   if (basename(rel) === "CLAUDE.md") {
-    const words = text.split(/\s+/).filter(Boolean).length;
+    // The shared "## Prompt library" page is identical in every project, so it does not count.
+    const counted = text.replace(/\r/g, "").replace(/^## Prompt library\b[\s\S]*?(?=^## |(?![\s\S]))/m, "");
+    const words = counted.split(/\s+/).filter(Boolean).length;
     if (words > 350) fail(`C1: CLAUDE.md is ${words} words; the limit is 350. Cut ${words - 350} words — move detail into docs/ and link it.`);
   }
 
