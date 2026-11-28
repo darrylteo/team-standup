@@ -12,7 +12,8 @@ const hdr = (email: string) => ({ headers: { "x-dev-user": email } });
 const errors: string[] = [];
 test.beforeEach(async ({ page }) => {
   errors.length = 0;
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  // The URL says which request failed, e.g. "net::ERR_CONNECTION_REFUSED (http://localhost:5174/api/...)".
+  page.on("console", (m) => m.type() === "error" && errors.push(`${m.text()} (${m.location().url})`));
   page.on("pageerror", (e) => errors.push(e.message));
 });
 test.afterEach(async ({ page }, info) => {

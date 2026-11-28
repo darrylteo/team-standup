@@ -12,6 +12,9 @@ const LAST = addDays(NEXT, -7);
 /** A date as the calendar names its day cells, e.g. "29 Oct 2026". */
 const dayName = (d: string) =>
   new Intl.DateTimeFormat("en-SG", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
+/** The calendar cell for `date` whose label also mentions `what`. The \b stops "3 Dec 2026" matching "13 Dec 2026". */
+const dayCell = (page: Page, date: string, what: string) =>
+  page.getByRole("gridcell", { name: new RegExp(`\\b${dayName(date)}\\b.*${what}`) });
 /** The calendar opens on this month; page it to the month holding `date`. */
 const showMonth = async (page: Page, date: string) => {
   const months = (d: string) => Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7));
@@ -36,7 +39,8 @@ const answer = async (page: Page, button: string | RegExp, fill?: string) => {
 const errors: string[] = [];
 test.beforeEach(async ({ page }) => {
   errors.length = 0;
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  // The URL says which request failed, e.g. "net::ERR_CONNECTION_REFUSED (http://localhost:5174/api/...)".
+  page.on("console", (m) => m.type() === "error" && errors.push(`${m.text()} (${m.location().url})`));
   page.on("pageerror", (e) => errors.push(e.message));
 });
 test.afterEach(async ({ page }, info) => {
@@ -79,8 +83,19 @@ test("last check-in's plan is offered as suggestions", async ({ page }) => {
   await as(page, "mei.wong@example.edu");
   await page.goto("/checkin");
   await expect(page.getByText("From your check-in for")).toBeVisible();
-  await page.getByRole("button", { name: "✓ Switch visualisation off R Shiny" }).click();
-  await expect(page.getByRole("textbox", { name: /^Done this week item/ }).last()).toHaveValue("Switch visualisation off R Shiny");
+  const chip = page.getByRole("button", { name: "✓ Switch visualisation off R Shiny" });
+  await chip.click();
+  const done = page.getByRole("textbox", { name: /^Done this week item/ });
+  await expect(done.last()).toHaveValue("Switch visualisation off R Shiny");
+  // The click autosaves into Mei's card, which hides the suggestion from the next run on this database (the phone
+  // project runs after desktop). Wait for that save, take the line out again and wait for that save too.
+  const status = page.locator(".sticky-actions [aria-live]");
+  await expect(status).toHaveText("Saving…");
+  await expect(status).toHaveText("✓ Saved");
+  await page.getByRole("button", { name: `Remove Done this week item ${await done.count()}`, exact: true }).click();
+  await expect(chip).toBeVisible();
+  await expect(status).toHaveText("Saving…");
+  await expect(status).toHaveText("✓ Saved");
 });
 
 test("starting the meeting switches every screen to live", async ({ page, browser, request }) => {
@@ -375,7 +390,7 @@ test("marking yourself away shows on the calendar and the board", async ({ page 
   await panel.getByRole("button", { name: "🧳 Add away dates" }).click();
   await expect(page.getByRole("status")).toContainText("Away dates saved");
   await showMonth(page, NEXT);
-  await expect(page.getByRole("gridcell", { name: new RegExp(`${dayName(NEXT)}.*away`) })).toBeVisible();
+  await expect(dayCell(page, NEXT, "away")).toBeVisible();
   await page.getByRole("link", { name: "Boarding", exact: true }).click();
   await expect(page.getByRole("button", { name: /^Hugo/ })).toContainText("Away · Examining a thesis");
   // Clean up so the test can run again.
@@ -425,7 +440,7 @@ test("the whiteboard is shared live and filed as a flight log after the meeting"
   await request.post(`/api/p/1/meetings/${D}/actions`, { data: { type: "phase", phase: "wrap" }, ...alex });
   await page.getByRole("link", { name: "Calendar" }).click();
   await showMonth(page, D);
-  await page.getByRole("gridcell", { name: new RegExp(`${dayName(D)}.*flight log with 1 note`) }).click();
+  await dayCell(page, D, "flight log with 1 note").click();
   await expect(page.getByRole("region", { name: "Selected day" })).toContainText("Decision: Priya presents the 15-day results first");
   await request.post(`/api/p/1/meetings/${D}/actions`, { data: { type: "reset" }, ...alex });
 });
@@ -470,7 +485,7 @@ test("links jump to the exact place and highlight it", async ({ page }) => {
   await as(page, "alex.tan@example.edu");
   await page.goto("/calendar");
   await showMonth(page, LAST);
-  await page.getByRole("gridcell", { name: new RegExp(`${dayName(LAST)}.*flight log`) }).click();
+  await dayCell(page, LAST, "flight log").click();
   await page.getByRole("link", { name: "Open the whiteboard" }).click();
   await expect(page).toHaveURL(new RegExp(`date=${LAST}.*focus=whiteboard`));
   const board = page.getByRole("region", { name: "Whiteboard" });
